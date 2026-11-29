@@ -1,7 +1,7 @@
 -- Model 2 (stage 3 of the trust model): logistic regression on your own closed outcomes, and the calibration
 -- check of both models. Model 1 (Model.lua) starts from priors; model 2 learns how model 1's numbers actually
 -- turned out for you, so it switches on only with enough outcomes (MIN_OUTCOMES per kind).
---   recraft: success = batch in profit; features: model 1's chance (logit), price age, gear or not, batch size.
+--   recraft: success = sold, and for more than the materials bought for it (Episodes.lua); features: model 1's chance (logit), price age, gear or not, batch size.
 --   farming: success = at least half the forecast; features: hours behind the forecast, gathering or mobs.
 -- Recraft suggestions show model 2's chance (it already holds model 1's); farming shows the mean of the two.
 -- /wtd results also prints the calibration: predicted chance vs what happened, and both models' error on the

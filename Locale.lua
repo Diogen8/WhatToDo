@@ -341,9 +341,11 @@ local EN = {
 	["Yield тепер записує фарм і з закритим вікном."] = "Yield now records farming with its window closed too.",
 	["|cffffcc00Yield записує фарм лише коли його вікно відкрите.|r Увімкніть Yield > Settings > Tracking > \"Record when Yield is closed\" або наберіть |cffffd100/wtd yield|r - увімкну сам."] = "|cffffcc00Yield records farming only while its window is open.|r Turn on Yield > Settings > Tracking > \"Record when Yield is closed\" or type |cffffd100/wtd yield|r and I'll do it.",
 	[" (лише з відкритим вікном, /wtd yield)"] = " (only with its window open, /wtd yield)",
-	["рекрафт: закрито партій %d, у плюс %d, лишили собі %d; відкрито %d"] = "recraft: %d batches closed, %d in profit, %d kept; %d open",
+	["рекрафт: закрито партій %d, успішних %d, лишили собі %d; відкрито %d"] = "recraft: %d batches closed, %d successful, %d kept; %d open",
 	["  %s: %d скрафчено, на аукціон не виставлялось - лишили собі"] = "  %s: %d crafted, never posted - kept",
-	["  %s: %d крафтів, продано %d з %d виставлених, прибуток %s, %s - %s"] = "  %s: %d crafts, sold %d of %d posted, profit %s, %s - %s",
+	["  %s: %d крафтів, продано %d з %d виставлених, прибуток %s (понад куплене %s), %s - %s"] = "  %s: %d crafts, sold %d of %d posted, profit %s (over what was bought %s), %s - %s",
+	["|cff66ff66успіх|r"] = "|cff66ff66success|r",
+	["|cffff6666невдача|r"] = "|cffff6666failure|r",
 	[" (до виправлення 0.22)"] = " (before the 0.22 fix)",
 }
 

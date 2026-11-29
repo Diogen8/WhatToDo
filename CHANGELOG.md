@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.24.0
+- Where materials came from doesn't matter once the batch sells. A batch is a success when it sold and brought in more than the materials bought for it on the AH (gathered, received or owned materials count as free here); a failure is bought, crafted and sold at a loss, or posted with nothing sold by the deadline. Its profit with owned materials at market value is still shown. Bought and kept: only the purchase price is remembered, as before. Every sale, whatever the source, keeps teaching each item's sell-through and price.
+
 ## 0.23.0
 - Batches are judged only on what went to the AH. Units never posted were kept or used in your own crafts (bars into blacksmithing are tracked as used), so they are no longer counted as unsold failures; a batch never posted closes as "kept" after a week and teaches nothing.
 - A sale that comes after its batch closed (within a week) still goes to that batch's outcome.

@@ -149,7 +149,7 @@ end
 local function openBatch(e, product, recipe)
 	local b = {
 		id = e.nextId, product = product, char = ns.CharKey(), opened = time(), last = time(),
-		crafts = 0, crafted = 0, cost = 0, ownMats = 0, sold = 0, revenue = 0, returned = 0, posted = 0,
+		crafts = 0, crafted = 0, cost = 0, bought = 0, ownMats = 0, sold = 0, revenue = 0, returned = 0, posted = 0,
 		saleHours = 0, active = 0, forecast = forecastFor(product),
 	}
 	e.nextId = e.nextId + 1
@@ -167,8 +167,25 @@ end
 
 -- A batch is judged only on what went to the AH: units never posted were kept, or used in your own crafts
 -- (an intermediate such as bars for a blacksmith), so they are neither a sale nor a failure. The judged
--- units carry their share of the cost; posted units unsold by the deadline count at the vendor price.
--- Nothing posted at all: the batch closes as kept (no outcome, the models skip it).
+-- units carry their share of the cost. Nothing posted at all: the batch closes as kept (the models skip it).
+--
+-- Where the materials came from doesn't matter once it sells: a success is a batch that sold and brought in
+-- more than the materials you BOUGHT for it cost (gathered, received or already owned materials count as
+-- free here). The failures: bought, crafted and sold at a loss, or posted and nothing sold by the deadline.
+-- profit (shown) still counts owned materials at what they'd fetch: that's what the craft was worth.
+local function judge(o)
+	local share = (o.judged or 0) / math.max(o.crafted, 1)
+	o.bought = (o.boughtAll or o.costAll or 0) * share
+	o.cost = (o.costAll or 0) * share
+	local unsold = (o.judged or 0) - o.sold
+	o.unsold = math.max(unsold, 0)
+	o.revenue = o.sales + o.unsold * vendorValue(o.product)
+	o.profit = o.revenue - o.cost
+	o.cashProfit = o.sales - o.bought
+	o.success = o.sold > 0 and o.cashProfit > 0
+	o.perActiveHour = o.active >= 60 and o.profit * 3600 / o.active or nil
+end
+
 local function closeBatch(e, b, now)
 	local judged = math.max(math.min(b.posted, b.crafted - (b.used or 0)), b.sold)
 	local outcome = {
@@ -176,17 +193,13 @@ local function closeBatch(e, b, now)
 		crafts = b.crafts, crafted = b.crafted, sold = b.sold, returned = b.returned, posted = b.posted,
 		used = b.used, ownMats = b.ownMats, active = b.active, forecast = b.forecast, untrusted = b.untrusted,
 		waitHours = b.sold > 0 and b.saleHours / b.sold or nil,
+		costAll = b.cost, boughtAll = b.bought or b.cost, sales = b.revenue,
 	}
 	if judged <= 0 then
 		outcome.kept, outcome.cost, outcome.revenue, outcome.profit, outcome.unsold = true, b.cost, b.revenue, 0, 0
 	else
-		local cost = b.cost * judged / math.max(b.crafted, 1)
-		local unsold = judged - b.sold
-		local revenue = b.revenue + unsold * vendorValue(b.product)
-		outcome.cost, outcome.revenue, outcome.unsold, outcome.judged = cost, revenue, unsold, judged
-		outcome.profit = revenue - cost
-		outcome.success = outcome.profit > 0
-		outcome.perActiveHour = b.active >= 60 and outcome.profit * 3600 / b.active or nil
+		outcome.judged = judged
+		judge(outcome)
 	end
 	e.closed[#e.closed + 1] = outcome
 	while #e.closed > KEEP_CLOSED do table.remove(e.closed, 1) end
@@ -205,7 +218,7 @@ local function checkClose(e, b, now)
 end
 
 -- A sale after its batch closed (it sold on day 3, or was posted before WhatToDo saw the post): it still
--- belongs to that batch's outcome if it closed within the week. The unit stops counting as unsold.
+-- belongs to that batch's outcome if it closed within the week.
 local function lateSale(e, itemID, units, net)
 	local now = time()
 	for i = #e.closed, 1, -1 do
@@ -213,21 +226,16 @@ local function lateSale(e, itemID, units, net)
 		if now - o.closed > KEEP_UNPOSTED then return end
 		if o.product == itemID then
 			local take = units or 1
-			if o.kept then -- the first sale of a batch that looked kept: it's judged on what sells from now on
-				o.costAll = o.cost
-				o.kept, o.judged, o.unsold, o.cost, o.revenue = nil, 0, 0, 0, 0
-			end
-			local perUnitCost = o.costAll and o.costAll / math.max(o.crafted, 1) or o.cost / math.max(o.judged or o.crafted, 1)
+			-- outcomes closed before 0.24 kept totals only
+			o.costAll = o.costAll or o.cost / math.max(o.judged or o.crafted, 1) * o.crafted
+			o.boughtAll = o.boughtAll or o.costAll
+			o.sales = o.sales or (o.revenue - (o.unsold or 0) * vendorValue(itemID))
+			if o.kept then o.kept, o.judged = nil, 0 end
 			local fromUnsold = math.min(take, o.unsold or 0)
-			local extra = take - fromUnsold
-			o.revenue = o.revenue - fromUnsold * vendorValue(itemID) + net
-			o.unsold = (o.unsold or 0) - fromUnsold
-			o.judged = (o.judged or 0) + extra
-			o.cost = o.cost + extra * perUnitCost
+			o.judged = (o.judged or 0) + (take - fromUnsold)
 			o.sold = o.sold + take
-			o.profit = o.revenue - o.cost
-			o.success = o.profit > 0
-			o.perActiveHour = o.active >= 60 and o.profit * 3600 / o.active or nil
+			o.sales = o.sales + net
+			judge(o)
 			return true
 		end
 	end
@@ -243,6 +251,7 @@ function ns.EpisodeCraft(product, units)
 	for _, rg in ipairs(recipe.reagents) do
 		local id, count = rg[1], rg[2]
 		local cost, missing = takeLots(e, id, count)
+		b.bought = (b.bought or 0) + cost -- what was paid on the AH; owned materials at what they'd fetch below
 		b.cost = b.cost + cost + missing * ownedValue(id)
 		b.ownMats = b.ownMats + missing
 		-- an intermediate of yours (bars into a blacksmith's craft): those units were used, not unsold
@@ -406,16 +415,16 @@ function ns.ResultsReport()
 	end
 	local open = 0
 	for _ in pairs(e.open) do open = open + 1 end
-	ns.Out(string.format(T("рекрафт: закрито партій %d, у плюс %d, лишили собі %d; відкрито %d"), #e.closed - kept, ok, kept, open))
+	ns.Out(string.format(T("рекрафт: закрито партій %d, успішних %d, лишили собі %d; відкрито %d"), #e.closed - kept, ok, kept, open))
 	for i = #e.closed, math.max(1, #e.closed - 7), -1 do
 		local o = e.closed[i]
 		if o.kept then
 			print(string.format(T("  %s: %d скрафчено, на аукціон не виставлялось - лишили собі"), ns.ItemName(o.product), o.crafted))
 		else
-			print(string.format(T("  %s: %d крафтів, продано %d з %d виставлених, прибуток %s, %s - %s"),
-				ns.ItemName(o.product), o.crafts, o.sold, o.judged or o.crafted, ns.Coin(o.profit),
+			print(string.format(T("  %s: %d крафтів, продано %d з %d виставлених, прибуток %s (понад куплене %s), %s - %s"),
+				ns.ItemName(o.product), o.crafts, o.sold, o.judged or o.crafted, ns.Coin(o.profit), ns.Coin(o.cashProfit or o.profit),
 				o.perActiveHour and (ns.Coin(o.perActiveHour) .. T("/год активного часу")) or T("мало активного часу"),
-				(o.success and T("|cff66ff66у плюс|r") or T("|cffff6666у мінус|r"))) .. (o.untrusted and T(" (до виправлення 0.22)") or ""))
+				(o.success and T("|cff66ff66успіх|r") or T("|cffff6666невдача|r"))) .. (o.untrusted and T(" (до виправлення 0.22)") or ""))
 		end
 	end
 	for product, b in pairs(e.open) do
