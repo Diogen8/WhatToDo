@@ -372,6 +372,21 @@ function ns.SpotZoneName(db, s)
 	return zoneName(db or {}, s.mapID)
 end
 
+-- Scope "char": only what this character can do at a spot (mobs always; mining, herbs, skinning, fishing
+-- when it has the profession). Account scope: everything.
+local GATHER_SKILL = { mining = "Mining", herbalism = "Herbalism", skinning = "Skinning", fishing = "Fishing" }
+local function gatherable(cats)
+	if ns.Scope() ~= "char" then return cats end
+	local me = WhatToDoDB and WhatToDoDB.chars and WhatToDoDB.chars[ns.CharKey()]
+	local professions = me and me.professions
+	if not professions then return cats end -- professions not read yet: don't hide anything
+	local out = {}
+	for cat, c in pairs(cats) do
+		if not GATHER_SKILL[cat] or professions[GATHER_SKILL[cat]] then out[cat] = c end
+	end
+	return out
+end
+
 function ns.FarmActivities()
 	local spots, db = ns.CollectSpots(true)
 	if not next(spots) then return {} end
@@ -407,7 +422,7 @@ function ns.FarmActivities()
 
 			-- value every category first: the spot's total is needed for each one's share
 			local valued, spotTotal = {}, 0
-			for cat, c in pairs(s.cats) do
+			for cat, c in pairs(gatherable(s.cats)) do
 				local itemValue, expectedItems, lines = 0, 0, {}
 				local p = pool[cat]
 				local short = s.seconds < 3600 and c.count > 0 and p and p.count > c.count

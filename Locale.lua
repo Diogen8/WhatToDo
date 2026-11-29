@@ -347,6 +347,9 @@ local EN = {
 	["|cff66ff66успіх|r"] = "|cff66ff66success|r",
 	["|cffff6666невдача|r"] = "|cffff6666failure|r",
 	[" (до виправлення 0.22)"] = " (before the 0.22 fix)",
+	["Акаунт"] = "Account",
+	["Що може робити цей персонаж: його рецепти, його професії збору"] = "What this character can do: its recipes, its gathering professions",
+	["Що можуть робити всі персонажі акаунта"] = "What all the account's characters can do",
 }
 
 function ns.Lang()

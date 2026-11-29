@@ -41,6 +41,16 @@ function ns.CharKey()
 	return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
 end
 
+-- What the lists show: "char" - what this character can do now (its own recipes, the gathering professions
+-- it has), or "account" - every character's. Stored per account, default account.
+function ns.Scope()
+	return (WhatToDoDB and WhatToDoDB.settings and WhatToDoDB.settings.scope) or "account"
+end
+
+function ns.SetScope(scope)
+	if WhatToDoDB and WhatToDoDB.settings then WhatToDoDB.settings.scope = scope end
+end
+
 function ns.Out(msg) print("|cff33ff99WhatToDo|r: " .. tostring(msg)) end
 
 -- "12g 34s" without icons, for chat and compact text.

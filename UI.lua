@@ -363,6 +363,9 @@ function ns.Refresh()
 	frame.empty:SetShown(total == 0)
 	lastTotal = total
 	frame.status:SetText(statusText(total))
+	for key, b in pairs(frame.scope or {}) do
+		if key == ns.Scope() then b:LockHighlight() else b:UnlockHighlight() end
+	end
 	for key, b in pairs(frame.tabs) do
 		if key == filter then b:LockHighlight() else b:UnlockHighlight() end
 	end
@@ -432,7 +435,7 @@ end
 
 local function create()
 	local f = CreateFrame("Frame", "WhatToDoFrame", UIParent, "BasicFrameTemplateWithInset")
-	f:SetSize(730, 500)
+	f:SetSize(820, 500)
 	f:SetPoint("CENTER")
 	f:SetFrameStrata("HIGH")
 	f:SetMovable(true)
@@ -462,6 +465,30 @@ local function create()
 		f.tabs[t[1]] = b
 	end
 	f.subtabs = {}
+
+	-- scope: this character / the whole account (Core.lua's ns.Scope)
+	f.scope = {}
+	for i, key in ipairs({ "char", "account" }) do
+		local b = tabButton(f, 84, 22)
+		b:SetPoint("TOPLEFT", 12 + 5 * 104 + 8 + (i - 1) * 88, -30)
+		if key == "char" then
+			if SetPortraitTexture then SetPortraitTexture(b.icon, "player") end
+			b.icon:SetTexCoord(0, 1, 0, 1)
+			b.label = UnitName("player") or "?"
+		else
+			b.icon:SetTexture("Interface\\Icons\\Spell_Holy_PrayerOfHealing")
+			b.label = "Акаунт"
+		end
+		b:SetText(key == "char" and b.label or T(b.label))
+		b:SetScript("OnClick", function() ns.SetScope(key); ns.Refresh() end)
+		b:SetScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+			GameTooltip:AddLine(key == "char" and T("Що може робити цей персонаж: його рецепти, його професії збору") or T("Що можуть робити всі персонажі акаунта"), 1, 1, 1, true)
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		f.scope[key] = b
+	end
 
 	local refresh = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
 	refresh:SetSize(90, 22)
@@ -545,6 +572,7 @@ function ns.ApplyLanguage()
 	if frame then
 		frame.titleText:SetText(T("WhatToDo - найвигідніше за годину"))
 		for _, b in pairs(frame.tabs) do b:SetText(T(b.label)) end
+		if frame.scope then frame.scope.account:SetText(T("Акаунт")) end
 		frame.refreshButton:SetText(T("Оновити"))
 		frame.shareButton:SetText(T("Поділитися з ціллю"))
 		frame.langButton:SetText(ns.Lang() == "en" and "UA" or "EN") -- the language a click switches to

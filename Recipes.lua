@@ -317,7 +317,10 @@ end
 -- learn: catalog recipes in professions no character has yet, for characters with a free primary slot.
 ---------------------------------------------------------------------------
 
-function ns.AllRecipes()
+-- scope "char": only this character's recipes and catalog (and its free slots for learning); anything else:
+-- every character's.
+function ns.AllRecipes(scope)
+	local only = scope == "char" and ns.CharKey() or nil
 	local merged, order = {}, {}
 	local function add(r, section, who)
 		local parts = { section, r.product, string.format("%g", r.made or 1) }
@@ -346,7 +349,7 @@ function ns.AllRecipes()
 	-- scanned recipes (characters whose professions were never read keep all of theirs)
 	for charKey, professions in pairs(WhatToDoDB.recipes or {}) do
 		local known = chars[charKey] and chars[charKey].professions
-		for profession, recipes in pairs(professions) do
+		for profession, recipes in pairs((not only or charKey == only) and professions or {}) do
 			local skill = WINDOW_TO_SKILL[profession] or profession
 			if type(recipes) == "table" and (not known or known[skill]) then
 				for name, r in pairs(recipes) do
@@ -372,7 +375,7 @@ function ns.AllRecipes()
 	for charKey, c in pairs(chars) do
 		local professions = c.professions or {}
 		local free = primaryCount(professions) < 2
-		for _, r in ipairs(ns.CATALOG) do
+		for _, r in ipairs((not only or charKey == only) and ns.CATALOG or {}) do
 			local rank = professions[r.profession]
 			if rank then
 				if rank >= r.skill then add(r, "craft", shortName(charKey)) end

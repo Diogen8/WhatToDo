@@ -276,7 +276,7 @@ end
 function ns.CraftActivities()
 	local out = {}
 	if not ns.HasAuctionator() then return out end
-	for _, entry in ipairs(ns.AllRecipes()) do
+	for _, entry in ipairs(ns.AllRecipes(ns.Scope())) do
 		local a = evaluate(entry)
 		if a then out[#out + 1] = a end
 	end

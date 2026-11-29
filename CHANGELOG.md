@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.25.0
+- Scope switch next to the tabs: this character (its own recipes, its free profession slots, and only the gathering it has a profession for) or the whole account (every character, as before). Every tab and the minimap tooltip follow it; the window is a little wider for it.
+
 ## 0.24.0
 - Where materials came from doesn't matter once the batch sells. A batch is a success when it sold and brought in more than the materials bought for it on the AH (gathered, received or owned materials count as free here); a failure is bought, crafted and sold at a loss, or posted with nothing sold by the deadline. Its profit with owned materials at market value is still shown. Bought and kept: only the purchase price is remembered, as before. Every sale, whatever the source, keeps teaching each item's sell-through and price.
 
