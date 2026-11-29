@@ -109,7 +109,7 @@ local function craftRows()
 		local p1 = f and (f.p1 or f.trust) -- model 1's own chance (older batches kept only the shown one)
 		-- every batch teaches, suggested or crafted on your own; only those costed by the pre-0.22 purchase
 		-- overcount don't
-		if p1 and not o.untrusted then
+		if p1 and not o.untrusted and not o.kept and o.success ~= nil then
 			rows[#rows + 1] = { x = craftFeatures(p1, f.priceHours, o.product, f.crafts), y = o.success and 1 or 0, p1 = p1 }
 		end
 	end

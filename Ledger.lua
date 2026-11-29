@@ -148,7 +148,12 @@ local function groupBuy(name, itemID, units, paid)
 	local key = name .. "|" .. paid
 	local g = pendingBuys[key]
 	local now = GetTime()
-	if g and now - g.first <= GROUP_WINDOW then
+	-- only when this mail's units can't be worth the whole price: two separate buys of the same item at the
+	-- same price (two bags at 1g 65s each) are two purchases, a single ore "costing" 12g is part of a bigger one
+	local id = itemID or idByName(name)
+	local market = id and ns.AuctionPrice and ns.AuctionPrice(id)
+	local partOfBigger = not market or market <= 0 or paid / units > 3 * market
+	if g and now - g.first <= GROUP_WINDOW and partOfBigger then
 		g.units, g.seen = g.units + units, now
 	else
 		if g then recordBuy(g.name, g.itemID, g.units, g.paid) end
@@ -185,7 +190,12 @@ local function processMail(index, what)
 		local name, itemID, _, n
 		if GetInboxItem then name, itemID, _, n = GetInboxItem(index, 1) end
 		local paid = (bid and bid > 0) and bid or buyout
-		groupBuy(name or itemName, itemID, n, paid)
+		if count and count > 0 and n and n > 0 and n <= count then
+			-- the invoice says how many units the whole purchase had: this mail's share of its price
+			recordBuy(name or itemName, itemID, n, paid * n / count)
+		else
+			groupBuy(name or itemName, itemID, n, paid)
+		end
 	elseif what ~= "money" and subject:match(EXPIRED) then
 		recent[fp] = now
 		local name, itemID, _, n
@@ -458,7 +468,18 @@ if hooksecurefunc and PostAuction then
 		if not (slot and slot.id) then return end
 		local size = stackSize or slot.count or 1
 		local stacks = numStacks or 1
-		recordPost(slot.id, size * stacks, (buyout and buyout > 0 and size > 0) and buyout / size or nil)
+		-- the buyout is per stack in some UIs and per unit in others (two Radiant Belts posted at 2g 90s each
+		-- came as buyout 2g 90s, stack size 2): take the reading closer to the item's market price
+		local unit
+		if buyout and buyout > 0 and size > 0 then
+			local perStack, perUnit = buyout / size, buyout
+			local market = ns.AuctionPrice and ns.AuctionPrice(slot.id)
+			unit = perStack
+			if size > 1 and market and market > 0 and math.abs(math.log(perUnit / market)) < math.abs(math.log(perStack / market)) then
+				unit = perUnit
+			end
+		end
+		recordPost(slot.id, size * stacks, unit)
 	end)
 end
 -- Modern AH

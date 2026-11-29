@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.23.0
+- Batches are judged only on what went to the AH. Units never posted were kept or used in your own crafts (bars into blacksmithing are tracked as used), so they are no longer counted as unsold failures; a batch never posted closes as "kept" after a week and teaches nothing.
+- A sale that comes after its batch closed (within a week) still goes to that batch's outcome.
+- Purchases: the invoice's unit count splits a multi-mail purchase exactly; without it, mails are merged only when one mail's units can't be worth the whole price, so two separate buys at the same price stay two.
+- Posts: the buyout is read per stack or per unit, whichever is closer to the market price (posting 2 gear items halved their price and doubled the units of their sales).
+
 ## 0.22.1
 - Batches you craft on your own teach the models too: when a batch starts, model 1's forecast is taken for the product whether WhatToDo suggests it or not (no minimum profit, losing recipes included). The "levelling" mark from 0.22.0 is gone.
 

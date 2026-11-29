@@ -110,7 +110,7 @@ local function batchHistory(product)
 	local e = ns.EpisodeData and ns.EpisodeData()
 	local n, rate, wait = 0, 0, 0
 	for _, o in ipairs((e and e.closed) or {}) do
-		if o.product == product and o.sold > 0 then
+		if o.product == product and o.sold > 0 and not o.untrusted then
 			n = n + 1
 			rate = rate + o.sold / math.max(0.5, (o.waitHours or 24) / 24)
 			wait = wait + (o.waitHours or 24)
