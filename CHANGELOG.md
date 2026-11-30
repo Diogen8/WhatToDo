@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.25.1
+- The scope switch is two radio buttons in the title bar instead of buttons next to the tabs; the window is back to its old width.
+
 ## 0.25.0
 - Scope switch next to the tabs: this character (its own recipes, its free profession slots, and only the gathering it has a profession for) or the whole account (every character, as before). Every tab and the minimap tooltip follow it; the window is a little wider for it.
 

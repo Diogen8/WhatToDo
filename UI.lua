@@ -363,9 +363,7 @@ function ns.Refresh()
 	frame.empty:SetShown(total == 0)
 	lastTotal = total
 	frame.status:SetText(statusText(total))
-	for key, b in pairs(frame.scope or {}) do
-		if key == ns.Scope() then b:LockHighlight() else b:UnlockHighlight() end
-	end
+	for key, b in pairs(frame.scope or {}) do b:SetChecked(key == ns.Scope()) end
 	for key, b in pairs(frame.tabs) do
 		if key == filter then b:LockHighlight() else b:UnlockHighlight() end
 	end
@@ -435,7 +433,7 @@ end
 
 local function create()
 	local f = CreateFrame("Frame", "WhatToDoFrame", UIParent, "BasicFrameTemplateWithInset")
-	f:SetSize(820, 500)
+	f:SetSize(730, 500)
 	f:SetPoint("CENTER")
 	f:SetFrameStrata("HIGH")
 	f:SetMovable(true)
@@ -466,28 +464,40 @@ local function create()
 	end
 	f.subtabs = {}
 
-	-- scope: this character / the whole account (Core.lua's ns.Scope)
+	-- scope: this character / the whole account (Core.lua's ns.Scope) - radio buttons in the title bar,
+	-- away from the tabs so they don't read as one more tab
 	f.scope = {}
-	for i, key in ipairs({ "char", "account" }) do
-		local b = tabButton(f, 84, 22)
-		b:SetPoint("TOPLEFT", 12 + 5 * 104 + 8 + (i - 1) * 88, -30)
-		if key == "char" then
-			if SetPortraitTexture then SetPortraitTexture(b.icon, "player") end
-			b.icon:SetTexCoord(0, 1, 0, 1)
-			b.label = UnitName("player") or "?"
-		else
-			b.icon:SetTexture("Interface\\Icons\\Spell_Holy_PrayerOfHealing")
-			b.label = "Акаунт"
+	local anchor
+	for _, key in ipairs({ "char", "account" }) do
+		local b = CreateFrame("CheckButton", nil, f)
+		b:SetSize(14, 14)
+		local function radio(layer, left, right)
+			local t = b:CreateTexture(nil, layer)
+			t:SetTexture("Interface\\Buttons\\UI-RadioButton")
+			t:SetTexCoord(left, right, 0, 1)
+			t:SetAllPoints(b)
+			return t
 		end
-		b:SetText(key == "char" and b.label or T(b.label))
+		b:SetNormalTexture(radio("BACKGROUND", 0, 0.25))
+		b:SetCheckedTexture(radio("ARTWORK", 0.25, 0.5))
+		local hl = radio("HIGHLIGHT", 0.5, 0.75)
+		hl:SetBlendMode("ADD")
+		b:SetHighlightTexture(hl)
+		if anchor then b:SetPoint("LEFT", anchor, "RIGHT", 10, 0) else b:SetPoint("TOPLEFT", 10, -4) end
+		b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		b.text:SetPoint("LEFT", b, "RIGHT", 2, 0)
+		b.label = key == "char" and (UnitName("player") or "?") or "Акаунт"
+		b.text:SetText(key == "char" and b.label or T(b.label))
+		b:SetHitRectInsets(0, -((b.text:GetStringWidth() or 40) + 4), 0, 0) -- the label is clickable too
 		b:SetScript("OnClick", function() ns.SetScope(key); ns.Refresh() end)
 		b:SetScript("OnEnter", function(self)
-			GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+			GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
 			GameTooltip:AddLine(key == "char" and T("Що може робити цей персонаж: його рецепти, його професії збору") or T("Що можуть робити всі персонажі акаунта"), 1, 1, 1, true)
 			GameTooltip:Show()
 		end)
 		b:SetScript("OnLeave", function() GameTooltip:Hide() end)
 		f.scope[key] = b
+		anchor = b.text
 	end
 
 	local refresh = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
@@ -572,7 +582,7 @@ function ns.ApplyLanguage()
 	if frame then
 		frame.titleText:SetText(T("WhatToDo - найвигідніше за годину"))
 		for _, b in pairs(frame.tabs) do b:SetText(T(b.label)) end
-		if frame.scope then frame.scope.account:SetText(T("Акаунт")) end
+		if frame.scope then frame.scope.account.text:SetText(T("Акаунт")) end
 		frame.refreshButton:SetText(T("Оновити"))
 		frame.shareButton:SetText(T("Поділитися з ціллю"))
 		frame.langButton:SetText(ns.Lang() == "en" and "UA" or "EN") -- the language a click switches to
