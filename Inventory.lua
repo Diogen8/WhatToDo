@@ -5,14 +5,18 @@ local _, ns = ...
 local T = function(s) return ns.T(s) end
 
 local function scan(bags)
-	local items = {}
+	local items, seen = {}, {}
 	for _, bag in ipairs(bags) do
 		local slots = (C_Container and C_Container.GetContainerNumSlots or GetContainerNumSlots)(bag) or 0
 		for slot = 1, slots do
 			local id, count
 			if C_Container and C_Container.GetContainerItemInfo then
 				local info = C_Container.GetContainerItemInfo(bag, slot)
-				if info then id, count = info.itemID, info.stackCount end
+				if info then
+					id, count = info.itemID, info.stackCount
+					local name = info.hyperlink and info.hyperlink:match("|h%[(.-)%]|h")
+					if id and name and not seen[id] then seen[id] = true; ns.RememberItemName(id, name) end
+				end
 			elseif GetContainerItemInfo then
 				local _, n, _, _, _, _, link = GetContainerItemInfo(bag, slot)
 				id, count = link and tonumber(link:match("item:(%d+)")), n

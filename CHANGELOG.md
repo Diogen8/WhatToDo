@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.26.0
+- Fix: an AH sale mail names the item only, and the game resolves a name only for items you still hold, so most sales (the item had left the bags) were booked without their unit count and never reached their batch (184 Mithril Bars posted, 164 sold for 21g, the batch still closed as "nothing sold"). Item names are now remembered between sessions (from posts, bag scans and every lookup), and at login sales from the last two weeks that missed this are repaired: units from the post prices and the sale added to its batch.
+
 ## 0.25.1
 - The scope switch is two radio buttons in the title bar instead of buttons next to the tabs; the window is back to its old width.
 

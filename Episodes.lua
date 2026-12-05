@@ -217,6 +217,21 @@ local function checkClose(e, b, now)
 	end
 end
 
+-- A sale counted into a closed outcome: the unit stops counting as unsold (outcomes closed before 0.24 kept
+-- totals only, rebuilt here).
+local function addSaleToOutcome(o, itemID, units, net)
+	local take = units or 1
+	o.costAll = o.costAll or o.cost / math.max(o.judged or o.crafted, 1) * o.crafted
+	o.boughtAll = o.boughtAll or o.costAll
+	o.sales = o.sales or (o.revenue - (o.unsold or 0) * vendorValue(itemID))
+	if o.kept then o.kept, o.judged = nil, 0 end
+	local fromUnsold = math.min(take, o.unsold or 0)
+	o.judged = (o.judged or 0) + (take - fromUnsold)
+	o.sold = o.sold + take
+	o.sales = o.sales + net
+	judge(o)
+end
+
 -- A sale after its batch closed (it sold on day 3, or was posted before WhatToDo saw the post): it still
 -- belongs to that batch's outcome if it closed within the week.
 local function lateSale(e, itemID, units, net)
@@ -225,17 +240,31 @@ local function lateSale(e, itemID, units, net)
 		local o = e.closed[i]
 		if now - o.closed > KEEP_UNPOSTED then return end
 		if o.product == itemID then
-			local take = units or 1
-			-- outcomes closed before 0.24 kept totals only
-			o.costAll = o.costAll or o.cost / math.max(o.judged or o.crafted, 1) * o.crafted
-			o.boughtAll = o.boughtAll or o.costAll
-			o.sales = o.sales or (o.revenue - (o.unsold or 0) * vendorValue(itemID))
-			if o.kept then o.kept, o.judged = nil, 0 end
-			local fromUnsold = math.min(take, o.unsold or 0)
-			o.judged = (o.judged or 0) + (take - fromUnsold)
-			o.sold = o.sold + take
-			o.sales = o.sales + net
-			judge(o)
+			addSaleToOutcome(o, itemID, units, net)
+			return true
+		end
+	end
+end
+
+-- A sale found later (Ledger.lua's repair of sales whose item couldn't be named), at its own time t:
+-- into the batch open then, or the outcome it was part of (opened before t, closed at most a week before t).
+function ns.EpisodeSaleAt(itemID, units, net, t)
+	local e = db()
+	if not e then return end
+	local b = e.open[itemID]
+	if b and b.opened <= t then
+		local take = math.min(units or 1, b.crafted - b.sold)
+		if take <= 0 then return end
+		b.sold = b.sold + take
+		b.revenue = b.revenue + net * take / (units or 1)
+		b.saleHours = b.saleHours + math.max(t - (b.firstPost or b.opened), 0) / 3600 * take
+		checkClose(e, b, time())
+		return true
+	end
+	for i = #e.closed, 1, -1 do
+		local o = e.closed[i]
+		if o.product == itemID and o.opened <= t and t <= o.closed + KEEP_UNPOSTED then
+			addSaleToOutcome(o, itemID, units, net)
 			return true
 		end
 	end

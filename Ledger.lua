@@ -45,6 +45,8 @@ local EXPIRED = subjectPattern(AUCTION_EXPIRED_MAIL_SUBJECT, "Auction expired: %
 local function idByName(name)
 	if not name then return nil end
 	if ns.nameToID and ns.nameToID[name] then return ns.nameToID[name] end
+	local known = WhatToDoDB and WhatToDoDB.itemIds and WhatToDoDB.itemIds[name]
+	if known then return known end
 	local f = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 	if f then
 		local ok, id = pcall(f, name)
@@ -446,6 +448,7 @@ local function recordPost(itemID, quantity, unitPrice)
 	local list = WhatToDoDB.posts[itemID] or {}
 	WhatToDoDB.posts[itemID] = list
 	list[#list + 1] = { time = time(), quantity = quantity, price = unitPrice }
+	ns.ItemName(itemID) -- remembers its name: the sale mail will only name it
 	while #list > KEEP_POSTS do table.remove(list, 1) end
 	if ns.EpisodePost then ns.EpisodePost(itemID, quantity) end
 end
@@ -500,3 +503,53 @@ if hooksecurefunc and C_AuctionHouse then
 		end)
 	end
 end
+
+---------------------------------------------------------------------------
+-- Once per login: sales booked before 0.26 whose item couldn't be named (it had left the bags) - no units,
+-- not counted in their batch. With the item now known from its posts: units from the post prices, the
+-- sale record corrected, and the sale given to the batch it belongs to (Episodes.lua's EpisodeSaleAt).
+-- Only sales the item had been posted before: those surely went uncounted.
+---------------------------------------------------------------------------
+local function repairSales()
+	local l = ledger()
+	if not (l and WhatToDoDB.posts) then return end
+	local cut = ns.Setting("ahCut")
+	for _, e in ipairs(l.log) do
+		if e.kind == "sold" and not e.units and not e.repaired and time() - e.t < 14 * 86400 then
+			local id = idByName(e.name)
+			local posts = id and WhatToDoDB.posts[id]
+			local postedBefore = false
+			for _, p in ipairs(posts or {}) do if p.time <= e.t then postedBefore = true end end
+			if postedBefore then
+				local units = unitsFromPostings(id, e.copper / (1 - cut))
+				if units then
+					e.units, e.repaired = units, true
+					local s = l.sales[e.name]
+					if s then
+						s.units = s.units + units - 1 -- it was counted as one
+						local price = ns.AuctionPrice(id)
+						if price then
+							e.expected = price * units * (1 - cut)
+							s.expNet, s.expFor = s.expNet + e.expected, s.expFor + e.copper
+						end
+					end
+					if ns.EpisodeSaleAt then ns.EpisodeSaleAt(id, units, e.copper, e.t) end
+				end
+			end
+		end
+	end
+end
+
+local repairer = CreateFrame("Frame")
+repairer:RegisterEvent("PLAYER_ENTERING_WORLD")
+repairer:SetScript("OnEvent", function(self)
+	self:UnregisterAllEvents()
+	-- names of every posted item first (they load asynchronously), then the repair
+	C_Timer.After(6, function()
+		for id in pairs((WhatToDoDB and WhatToDoDB.posts) or {}) do ns.ItemName(id) end
+	end)
+	C_Timer.After(15, function()
+		for id in pairs((WhatToDoDB and WhatToDoDB.posts) or {}) do ns.ItemName(id) end
+		pcall(repairSales)
+	end)
+end)

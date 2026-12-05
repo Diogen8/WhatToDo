@@ -76,7 +76,17 @@ function ns.ItemName(itemID)
 	end
 	ns.nameToID = ns.nameToID or {}
 	ns.nameToID[name] = itemID
+	ns.RememberItemName(itemID, name)
 	return name
+end
+
+-- Names to item IDs, kept between sessions: an AH sale mail names the item only, and the game resolves a
+-- name to an ID only for items you hold - sold ones are gone from the bags (0.26). Filled from ItemName,
+-- bag scans and posts.
+function ns.RememberItemName(itemID, name)
+	if not (WhatToDoDB and itemID and name) or name:find("^item:") then return end
+	WhatToDoDB.itemIds = WhatToDoDB.itemIds or {}
+	WhatToDoDB.itemIds[name] = itemID
 end
 
 local events = CreateFrame("Frame")
