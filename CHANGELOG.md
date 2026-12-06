@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.27.1
+- Performance: hovering the minimap button froze the game for a moment - its tooltip worked out every list seven times (every recipe through the 300-scenario model). The activity lists are now cached (two minutes, or until prices, mail, settings, language, scope or shared data change them), the tooltip shows the cached lists without recomputing, and the cache is filled 20 seconds after login.
+
 ## 0.27.0
 - Fix: Forever passes the AH post buyout per unit, so it is now read per unit unless the market price clearly says per stack. Before, with no market price known, 10 Minor Wizard Oils at 6s each were recorded at 60c each and a 6s sale counted as 10 oils (45 oils "sold" from a batch of 21). Past posts are corrected once, sale units worked out again, and outcomes are capped at what was crafted.
 - Fix: mail subjects ending with a count in brackets ("Solid Sharpening Stone (253)") no longer create a separate item record; past records are merged.

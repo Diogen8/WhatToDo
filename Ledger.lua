@@ -175,7 +175,10 @@ end
 local mailClose = CreateFrame("Frame")
 pcall(mailClose.RegisterEvent, mailClose, "MAIL_CLOSED")
 pcall(mailClose.RegisterEvent, mailClose, "PLAYER_LOGOUT")
-mailClose:SetScript("OnEvent", function() flushBuys(true) end)
+mailClose:SetScript("OnEvent", function()
+	flushBuys(true)
+	if ns.InvalidateActivities then ns.InvalidateActivities() end -- sales and purchases change the forecasts
+end)
 
 local recent = {} -- fingerprint -> GetTime() when booked
 

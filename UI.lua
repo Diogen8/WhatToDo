@@ -503,7 +503,7 @@ local function create()
 	local refresh = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
 	refresh:SetSize(90, 22)
 	refresh:SetPoint("TOPRIGHT", -12, -30)
-	refresh:SetScript("OnClick", ns.Refresh)
+	refresh:SetScript("OnClick", function() ns.InvalidateActivities(); ns.Refresh() end)
 	f.refreshButton = refresh
 
 	-- UA / EN switch, left of the close button
@@ -597,6 +597,7 @@ function ns.RefreshStatus()
 end
 
 function ns.SetLanguage(lang)
+	ns.InvalidateActivities() -- the lists hold translated text
 	WhatToDoDB.settings.lang = (lang == "en") and "en" or "uk"
 	ns.ApplyLanguage()
 end
@@ -613,6 +614,7 @@ ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 ev:RegisterEvent("AUCTION_HOUSE_CLOSED")
 ev:SetScript("OnEvent", function(_, event)
 	if event == "GET_ITEM_INFO_RECEIVED" and not ns.pendingNames then return end
+	ns.InvalidateActivities() -- new prices (AH closed) or item names arrived
 	if pendingRedraw or not (frame and frame:IsShown()) then return end
 	pendingRedraw = true
 	C_Timer.After(0.5, function() pendingRedraw = false; ns.Refresh() end)
@@ -662,6 +664,7 @@ SlashCmdList.WHATTODO = function(msg)
 		if key and ns.DEFAULTS[key] ~= nil and tonumber(value) then
 			WhatToDoDB.settings[key] = tonumber(value)
 			ns.Out(key .. " = " .. value)
+			ns.InvalidateActivities()
 			ns.Refresh()
 		else
 			ns.Out(T("налаштування (/wtd set <назва> <число>):"))
@@ -670,6 +673,7 @@ SlashCmdList.WHATTODO = function(msg)
 	elseif cmd == "reset" then
 		WhatToDoDB.settings = {}
 		ns.Out(T("налаштування скинуто."))
+		ns.InvalidateActivities()
 		ns.Refresh()
 	elseif cmd == "minimap" then
 		WhatToDoDB.settings.minimapHide = (ns.Setting("minimapHide") == 1) and 0 or 1

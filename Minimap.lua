@@ -37,7 +37,7 @@ local function showTooltip(self)
 	GameTooltip:AddLine("WhatToDo " .. (ns.VERSION or ""))
 	local any = false
 	for _, s in ipairs(SECTION_NAMES) do
-		local best = ns.Rank(s[1])[1]
+		local best = ns.Rank(s[1], true)[1]
 		if best then
 			any = true
 			GameTooltip:AddDoubleLine(T(s[2]) .. ": " .. best.title, ns.Coin(best.perHour) .. T("/год"), 0.9, 0.9, 0.9, 1, 1, 1)

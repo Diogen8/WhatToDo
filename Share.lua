@@ -480,6 +480,7 @@ local function onEnd(sender, sum)
 	end
 	WhatToDoDB.shared = WhatToDoDB.shared or {}
 	WhatToDoDB.shared[short(sender)] = clean
+	if ns.InvalidateActivities then ns.InvalidateActivities() end
 	sendTo(sender, "DONE")
 	ns.Out(string.format(T("отримано дані від %s: %s."), short(sender),
 		summaryText(string.format("%d/%d/%d/%d", count(clean.sales), count(clean.prices), #clean.spots, count(clean.crafts)))))

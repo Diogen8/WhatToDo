@@ -49,6 +49,7 @@ end
 
 function ns.SetScope(scope)
 	if WhatToDoDB and WhatToDoDB.settings then WhatToDoDB.settings.scope = scope end
+	if ns.InvalidateActivities then ns.InvalidateActivities() end
 end
 
 function ns.Out(msg) print("|cff33ff99WhatToDo|r: " .. tostring(msg)) end
@@ -106,17 +107,44 @@ end)
 
 -- Activities of one kind ("craft", "learn", "farm", "mining", "herbalism", "skinning", "fishing"), or of
 -- every kind (nil / "all"), best first.
-function ns.Rank(filter)
+-- Working the activities out is heavy (every recipe runs the 300-scenario model), so the lists are cached:
+-- reused for two minutes, or until something changes them (ns.InvalidateActivities: refresh button,
+-- settings, language, scope, AH closed, mail closed, data received). The minimap tooltip takes the cached
+-- lists however old (allowStale), so hovering never recomputes when there's something to show.
+local cache = {}
+local MAX_AGE = 120
+
+function ns.InvalidateActivities() cache = {} end
+
+local function activities(kind, allowStale)
+	local c = cache[kind]
+	if c and c.scope == ns.Scope() and (allowStale or GetTime() - c.t < MAX_AGE) then return c.list end
+	local list
+	if kind == "farm" then list = ns.FarmActivities and ns.FarmActivities() or {}
+	else list = ns.CraftActivities and ns.CraftActivities() or {} end
+	cache[kind] = { list = list, t = GetTime(), scope = ns.Scope() }
+	return list
+end
+
+function ns.Rank(filter, allowStale)
 	local list = {}
 	local all = (filter == nil or filter == "all")
 	local crafting = (filter == "craft" or filter == "learn")
-	local function take(activities)
-		for _, a in ipairs(activities) do
+	local function take(acts)
+		for _, a in ipairs(acts) do
 			if all or a.kind == filter then list[#list + 1] = a end
 		end
 	end
-	if (all or not crafting) and ns.FarmActivities then take(ns.FarmActivities()) end
-	if (all or crafting) and ns.CraftActivities then take(ns.CraftActivities()) end
+	if all or not crafting then take(activities("farm", allowStale)) end
+	if all or crafting then take(activities("craft", allowStale)) end
 	table.sort(list, function(a, b) return a.perHour > b.perHour end)
 	return list
 end
+
+-- Fill the cache once after login, so the first hover over the minimap button doesn't do the work.
+local warm = CreateFrame("Frame")
+warm:RegisterEvent("PLAYER_ENTERING_WORLD")
+warm:SetScript("OnEvent", function(self)
+	self:UnregisterAllEvents()
+	C_Timer.After(20, function() pcall(ns.Rank, "all") end)
+end)
