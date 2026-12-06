@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.0
+- Fix: Forever passes the AH post buyout per unit, so it is now read per unit unless the market price clearly says per stack. Before, with no market price known, 10 Minor Wizard Oils at 6s each were recorded at 60c each and a 6s sale counted as 10 oils (45 oils "sold" from a batch of 21). Past posts are corrected once, sale units worked out again, and outcomes are capped at what was crafted.
+- Fix: mail subjects ending with a count in brackets ("Solid Sharpening Stone (253)") no longer create a separate item record; past records are merged.
+
 ## 0.26.0
 - Fix: an AH sale mail names the item only, and the game resolves a name only for items you still hold, so most sales (the item had left the bags) were booked without their unit count and never reached their batch (184 Mithril Bars posted, 164 sold for 21g, the batch still closed as "nothing sold"). Item names are now remembered between sessions (from posts, bag scans and every lookup), and at login sales from the last two weeks that missed this are repaired: units from the post prices and the sale added to its batch.
 

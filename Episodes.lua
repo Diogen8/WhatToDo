@@ -220,7 +220,9 @@ end
 -- A sale counted into a closed outcome: the unit stops counting as unsold (outcomes closed before 0.24 kept
 -- totals only, rebuilt here).
 local function addSaleToOutcome(o, itemID, units, net)
-	local take = units or 1
+	local take = math.min(units or 1, o.crafted - o.sold) -- no more sold than crafted
+	if take <= 0 then return end
+	net = net * take / (units or 1)
 	o.costAll = o.costAll or o.cost / math.max(o.judged or o.crafted, 1) * o.crafted
 	o.boughtAll = o.boughtAll or o.costAll
 	o.sales = o.sales or (o.revenue - (o.unsold or 0) * vendorValue(itemID))
@@ -230,6 +232,23 @@ local function addSaleToOutcome(o, itemID, units, net)
 	o.sold = o.sold + take
 	o.sales = o.sales + net
 	judge(o)
+end
+
+-- Once (0.27): outcomes that counted more sold than crafted (sale units overestimated before 0.27) are capped.
+function ns.CapEpisodeSales()
+	local e = db()
+	for _, o in ipairs((e and e.closed) or {}) do
+		if o.sold > o.crafted then
+			o.sales = o.sales or o.revenue -- the money is real; only the unit count was too high
+			o.sold = o.crafted
+			o.judged = math.min(o.judged or o.crafted, o.crafted)
+			if not o.kept then
+				o.costAll = o.costAll or o.cost / math.max(o.judged, 1) * o.crafted
+				o.boughtAll = o.boughtAll or o.costAll
+				judge(o)
+			end
+		end
+	end
 end
 
 -- A sale after its batch closed (it sold on day 3, or was posted before WhatToDo saw the post): it still

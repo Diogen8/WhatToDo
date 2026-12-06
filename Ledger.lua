@@ -79,7 +79,13 @@ local function unitsFromPostings(itemID, gross)
 	if latest then return math.max(1, math.floor(gross / latest.price + 0.5)) end
 end
 
+-- Some mail subjects end with a count in brackets ("Solid Sharpening Stone (253)"): not part of the name.
+local function cleanName(name)
+	return name and (name:gsub("%s*%(%d+%)$", "")) or nil
+end
+
 local function recordSale(name, net, gross, count)
+	name = cleanName(name)
 	local l = ledger()
 	if not (l and name and net and net > 0) then return end
 	local id = idByName(name)
@@ -100,6 +106,7 @@ local function recordSale(name, net, gross, count)
 end
 
 local function recordExpired(name, units, itemID)
+	name = cleanName(name)
 	local l = ledger()
 	if not (l and name) then return end
 	local s = l.sales[name] or { units = 0, events = 0, net = 0, expired = 0, expiredEvents = 0, expNet = 0, expFor = 0 }
@@ -111,6 +118,7 @@ local function recordExpired(name, units, itemID)
 end
 
 local function recordBuy(name, itemID, units, paid)
+	name = cleanName(name)
 	local l = ledger()
 	if not (l and name and paid and paid > 0) then return end
 	units = (units and units > 0) and units or 1
@@ -471,15 +479,16 @@ if hooksecurefunc and PostAuction then
 		if not (slot and slot.id) then return end
 		local size = stackSize or slot.count or 1
 		local stacks = numStacks or 1
-		-- the buyout is per stack in some UIs and per unit in others (two Radiant Belts posted at 2g 90s each
-		-- came as buyout 2g 90s, stack size 2): take the reading closer to the item's market price
+		-- Forever passes the buyout per unit (2 Radiant Belts at 2g 90s each: buyout 2g 90s, stack size 2; 10
+		-- Minor Wizard Oils at 6s each: buyout 6s), other clients per stack: per unit unless the market price
+		-- says per stack is clearly the right reading
 		local unit
 		if buyout and buyout > 0 and size > 0 then
 			local perStack, perUnit = buyout / size, buyout
 			local market = ns.AuctionPrice and ns.AuctionPrice(slot.id)
-			unit = perStack
-			if size > 1 and market and market > 0 and math.abs(math.log(perUnit / market)) < math.abs(math.log(perStack / market)) then
-				unit = perUnit
+			unit = perUnit
+			if size > 1 and market and market > 0 and math.abs(math.log(perStack / market)) < math.abs(math.log(perUnit / market)) then
+				unit = perStack
 			end
 		end
 		recordPost(slot.id, size * stacks, unit)
@@ -540,6 +549,54 @@ local function repairSales()
 	end
 end
 
+-- Once (0.27): posts before 0.27 read the buyout per stack when no market price was known (10 Minor Wizard
+-- Oils at 6s each became 60c each, so a 6s sale counted as 10 oils). Posts whose per-unit reading is closer
+-- to the market price get it back; then the units of sales from the log are worked out again, and outcomes
+-- that counted more sold than crafted are capped.
+local function fixPostPrices()
+	if not WhatToDoDB.posts or (WhatToDoDB.fixes and WhatToDoDB.fixes.postUnits) then return end
+	WhatToDoDB.fixes = WhatToDoDB.fixes or {}
+	for id, list in pairs(WhatToDoDB.posts) do
+		local market = ns.AuctionPrice(id)
+		for _, p in ipairs(list) do
+			local q = p.quantity or 1
+			if market and market > 0 and q > 1 and p.price and p.price > 0
+				and math.abs(math.log(p.price * q / market)) < math.abs(math.log(p.price / market)) then
+				p.price = p.price * q
+			end
+		end
+	end
+	local l = ledger()
+	local cut = ns.Setting("ahCut")
+	for _, e in ipairs((l and l.log) or {}) do
+		if e.kind == "sold" and e.units then
+			local id = idByName(cleanName(e.name))
+			if id and WhatToDoDB.posts[id] then
+				local units = unitsFromPostings(id, e.copper / (1 - cut))
+				if units and units ~= e.units then
+					local s = l.sales[e.name]
+					if s then s.units = math.max(s.units + units - e.units, 0) end
+					if e.expected then e.expected = e.expected * units / e.units end
+					e.units = units
+				end
+			end
+		end
+	end
+	-- sales booked under a name with "(N)" go back to the item's own record
+	for name, s in pairs((l and l.sales) or {}) do
+		local clean = cleanName(name)
+		if clean ~= name then
+			local t = l.sales[clean] or { units = 0, events = 0, net = 0, expired = 0, expiredEvents = 0, expNet = 0, expFor = 0 }
+			for k, v in pairs(s) do if type(v) == "number" and k ~= "last" then t[k] = (t[k] or 0) + v end end
+			t.last = math.max(t.last or 0, s.last or 0)
+			l.sales[clean], l.sales[name] = t, nil
+		end
+	end
+	for _, e in ipairs((l and l.log) or {}) do e.name = cleanName(e.name) end
+	if ns.CapEpisodeSales then ns.CapEpisodeSales() end
+	WhatToDoDB.fixes.postUnits = true
+end
+
 local repairer = CreateFrame("Frame")
 repairer:RegisterEvent("PLAYER_ENTERING_WORLD")
 repairer:SetScript("OnEvent", function(self)
@@ -550,6 +607,7 @@ repairer:SetScript("OnEvent", function(self)
 	end)
 	C_Timer.After(15, function()
 		for id in pairs((WhatToDoDB and WhatToDoDB.posts) or {}) do ns.ItemName(id) end
+		pcall(fixPostPrices)
 		pcall(repairSales)
 	end)
 end)

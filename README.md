@@ -1,4 +1,4 @@
-# WhatToDo 0.26.0
+# WhatToDo 0.27.0
 
 **[Українська](#українська) | [English](#english) | [For AI agents](#for-ai-agents-install-and-update)**
 
