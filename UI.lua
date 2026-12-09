@@ -602,6 +602,8 @@ function ns.SetLanguage(lang)
 	ns.ApplyLanguage()
 end
 
+function ns.IsShown() return frame ~= nil and frame:IsShown() end
+
 function ns.Toggle()
 	if not frame then create() end
 	frame:SetShown(not frame:IsShown())
@@ -711,6 +713,13 @@ SlashCmdList.WHATTODO = function(msg)
 		end
 	elseif cmd == "yield" then
 		ns.YieldEnableRecording()
+	elseif cmd == "scan" then
+		if rest == "on" or rest == "off" then
+			WhatToDoDB.settings.scanOnOpen = (rest == "on") and 1 or 0
+			print(rest == "on" and T("WhatToDo: перевірка цін при відкритті аукціону увімкнена") or T("WhatToDo: перевірка цін при відкритті аукціону вимкнена"))
+		else
+			ns.StartScan(true)
+		end
 	elseif cmd == "results" then
 		ns.ResultsReport()
 	elseif cmd == "guide" then

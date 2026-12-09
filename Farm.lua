@@ -593,6 +593,15 @@ function ns.FarmActivities()
 						confidence = math.min(1, s.seconds / 3600), -- an hour of data counts as solid
 						trust = v.range and (v.p2 and (v.range.success + v.p2) / 2 or v.range.success) or v.trust,
 						priceTrust = v.priceTrust,
+						scanItems = (function()
+							local ids, lines = {}, {}
+							for _, l in ipairs(v.lines) do
+								if ns.AuctionPrice(l.itemID) then lines[#lines + 1] = l end
+							end
+							table.sort(lines, function(a, b) return a.value > b.value end)
+							for i = 1, math.min(4, #lines) do ids[i] = lines[i].itemID end
+							return ids
+						end)(),
 					}
 				end
 			end

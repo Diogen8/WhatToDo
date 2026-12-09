@@ -1,4 +1,4 @@
-# WhatToDo 0.29.0
+# WhatToDo 0.30.0
 
 **[Українська](#українська) | [English](#english) | [For AI agents](#for-ai-agents-install-and-update)**
 
@@ -40,6 +40,8 @@
 
 `/wtd` або кнопка-монета біля мінікарти. При першому вході відкривається інструкція, пізніше — `/wtd guide` або кнопка «?». Мова: кнопка EN/UA або `/wtd lang en|uk`.
 
+Коли відкриваєте аукціон, WhatToDo сам швидко перевіряє ціни предметів з топу пропозицій (продукти, реагенти, головна здобич найкращих місць — до 40 предметів, ~1 с на предмет) і пише в чат, що змінилось і що тепер найкраще. Ціни потрапляють і в базу Auctionator. Поки Auctionator шукає чи сканує, або ви самі шукаєте, перевірка чекає. Вручну: `/wtd scan`, вимкнути/увімкнути автоперевірку: `/wtd scan off|on`.
+
 ---
 
 ## English
@@ -75,6 +77,8 @@ Updating is the same: download the fresh zip and replace the folder. Your data (
 ### Usage
 
 `/wtd` or the coin button at the minimap. A guide opens on first login; later use `/wtd guide` or the "?" button. Language: the EN/UA button or `/wtd lang en|uk`.
+
+When you open the auction house, WhatToDo quickly checks the prices of the items behind the top suggestions (products, reagents, the main loot of the best spots - up to 40 items, ~1 s each) and says in chat what changed and what is best now. The prices also go into Auctionator's database. It waits while Auctionator searches or scans, or while you search yourself. By hand: `/wtd scan`; turn the automatic check off/on: `/wtd scan off|on`.
 
 ---
 

@@ -63,7 +63,10 @@ local function evaluate(entry, forecastOnly)
 		if useOwn > 0 then
 			ownUnit = ns.SellNet(rg.id) or select(11, (C_Item and C_Item.GetItemInfo or GetItemInfo)(rg.id)) or 0
 		end
-		local buyUnit = (rg.unit or 0) * rg.factor
+		-- a fresh check of the listings (Scan.lua) gives the real cost of buying this many; else the markup
+		local depth = buy > 0 and rg.source == "AH" and rg.unit and ns.ScanBuyCost and ns.ScanBuyCost(rg.id, buy)
+		if depth then rg.factor = depth / rg.unit end
+		local buyUnit = depth or (rg.unit or 0) * rg.factor
 		local per = (useOwn * ownUnit + buy * buyUnit) / crafts
 		cost = cost + per
 		expectedCost = expectedCost + (useOwn * ownUnit + buy * (rg.unit or 0)) / crafts
@@ -204,6 +207,13 @@ local function evaluate(entry, forecastOnly)
 		profit = profit,
 		crafts = crafts,
 		product = r.product,
+		scanItems = (function()
+			local ids = { r.product }
+			for _, rg in ipairs(reagents) do
+				if rg.source ~= "Vendor" then ids[#ids + 1] = rg.id end
+			end
+			return ids
+		end)(),
 		trust = sim and (p2 or sim.success) or trust,
 		p1 = sim and sim.success or nil,
 		range = sim and { sim.p10, sim.p50, sim.p90 } or nil,

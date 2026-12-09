@@ -18,6 +18,7 @@ ns.DEFAULTS = {
 	maxPriceAgeDays = 3,   -- skip crafts whose product or AH reagents were last scanned longer ago
 	minProfit = 100,       -- copper per craft below which a recipe isn't worth listing
 	ahCut = 0.05,
+	scanOnOpen = 1,        -- 1: check the top suggestions' prices when the AH opens (Scan.lua)
 	results = 15,          -- rows per section
 	corrections = 1,       -- 1: correct estimates by the ledger (real sales, purchases, craft times)
 	essences = 1,

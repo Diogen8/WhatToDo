@@ -178,6 +178,12 @@ local function bestPrice(itemID)
 		end
 	end
 	if price then return price, hours, exact, nil, ageDays end
+	-- no Auctionator price: WhatToDo's own check (Scan.lua), up to a day old
+	local s = ns.ScanEntry and ns.ScanEntry(itemID, 24)
+	if s and s.m then
+		local h = (time() - s.t) / 3600
+		return s.m, h, true, nil, math.floor(h / 24)
+	end
 end
 
 function ns.AuctionPrice(itemID)

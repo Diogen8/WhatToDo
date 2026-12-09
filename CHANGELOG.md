@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.30.0
+- Quick price check when the AH opens (Scan.lua). The items behind the top 12 suggestions (product and reagents of recrafts, the main AH loot of farm and gathering spots; up to 40, each skipped if checked in the last 15 min) are searched by exact name, cheapest first. The price goes into Auctionator's database, so freshness and trust update at once; chat says what changed by 10%+ and what is best now.
+- The cheapest 20 listings are kept: for 2 hours a recraft costs its reagents at what buying that many really takes (your own listings left out) instead of the guessed markup.
+- Waits while Auctionator searches, scans, posts or has its queue busy; any other search pauses it for 5 s and the item is retried. Stops when the AH closes.
+- `/wtd scan` checks by hand, `/wtd scan off|on` turns the automatic check off/on. Without Auctionator its own prices (up to a day old) are used.
+
 ## 0.29.0
 - Demand beyond price (Market.lua). Only consumables, materials and items a quest asks for are trusted to sell. For gear and the rest, two signals cut the chance and the expected demand:
   - level: the further the item's required level from the median level of the players you see around (target, mouseover, nameplates, group, /who results), the fewer buyers - starter axes and top-end gear hardly sell;

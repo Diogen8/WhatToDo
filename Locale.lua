@@ -358,6 +358,16 @@ local EN = {
 	["на аукціоні ~%d шт. щодня: x%.2f"] = "~%d listed every day: x%.2f",
 	["ціна сповзає (%s -> %s): x0.70"] = "price sliding (%s -> %s): x0.70",
 	["Попит"] = "Demand",
+	["WhatToDo: перевірив ціни %d предметів за %d с"] = "WhatToDo: checked prices of %d items in %d s",
+	[" (перервано)"] = " (interrupted)",
+	[", змінилось %d: "] = ", %d changed: ",
+	[", змін немає"] = ", no changes",
+	["WhatToDo: найкраще зараз - %s, %s/год"] = "WhatToDo: best now - %s, %s/h",
+	["WhatToDo: відкрийте аукціон, тоді перевірю ціни"] = "WhatToDo: open the auction house and I'll check the prices",
+	["WhatToDo: усе з топу перевірено нещодавно"] = "WhatToDo: everything in the top was checked recently",
+	["WhatToDo: перевіряю ціни %d предметів з топу..."] = "WhatToDo: checking prices of %d items from the top...",
+	["WhatToDo: перевірка цін при відкритті аукціону увімкнена"] = "WhatToDo: price check on opening the AH is on",
+	["WhatToDo: перевірка цін при відкритті аукціону вимкнена"] = "WhatToDo: price check on opening the AH is off",
 }
 
 function ns.Lang()
