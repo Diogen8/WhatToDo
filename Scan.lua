@@ -110,7 +110,7 @@ local function finish(stopped)
 		local parts = {}
 		for i = 1, math.min(5, #changes) do
 			local c = changes[i]
-			parts[i] = ns.ItemName(c.id) .. " " .. ns.Coin(c.from) .. "→" .. (c.to and ns.Coin(c.to) or T("немає"))
+			parts[i] = ns.ItemName(c.id) .. " " .. ns.Coin(c.from) .. " -> " .. (c.to and ns.Coin(c.to) or T("немає"))
 		end
 		msg = msg .. string.format(T(", змінилось %d: "), #changes) .. table.concat(parts, ", ")
 	else
