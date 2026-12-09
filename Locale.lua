@@ -350,6 +350,8 @@ local EN = {
 	["Акаунт"] = "Account",
 	["Що може робити цей персонаж: його рецепти, його професії збору"] = "What this character can do: its recipes, its gathering professions",
 	["Що можуть робити всі персонажі акаунта"] = "What all the account's characters can do",
+	["  виставлено зараз за"] = "  listed now at",
+	[", зазвичай %s - рахую не дорожче %s"] = ", usually %s - counted at most %s",
 }
 
 function ns.Lang()

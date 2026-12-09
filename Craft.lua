@@ -13,7 +13,7 @@ local function evaluate(entry, forecastOnly)
 	if r.cooldown then return nil, T("рецепт має кулдаун") end
 	local maxAge = ns.Setting("maxPriceAgeDays")
 
-	local net, gross, age = ns.SellNet(r.product)
+	local net, gross, age, listedSpike = ns.SellNet(r.product)
 	if not net then return nil, T("немає ціни продукту в Auctionator (проскануйте аукціон)") end
 	if (age or math.huge) > maxAge then return nil, string.format(T("ціна продукту застаріла: %s дн. (ліміт %d)"), age and tostring(age) or ">21", maxAge) end
 	local made = r.made or 1
@@ -152,6 +152,9 @@ local function evaluate(entry, forecastOnly)
 		{ T("Без моделі (лише ціни)"), ns.Coin(perHour) .. T("/год") },
 		{ T("Продаж") .. madeText, ns.Coin(gross * made) .. T("  (чисто ") .. ns.Coin(revenue) .. ")" },
 	}) do tip[#tip + 1] = line end
+	if listedSpike then
+		tip[#tip + 1] = { T("  виставлено зараз за"), ns.Coin(listedSpike) .. string.format(T(", зазвичай %s - рахую не дорожче %s"), ns.Coin(gross / 1.5), ns.Coin(gross)) }
+	end
 	for _, p in ipairs(parts) do
 		local fText = p.factor and ns.FactorText(p.factor)
 		local from = p.source == "own" and T("своє") or p.source == "AH" and T("аукціон") or T("вендор")

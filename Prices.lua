@@ -49,11 +49,37 @@ function ns.BuyCost(itemID)
 	if ah then return ah, "AH", age end
 end
 
--- What one unit brings on the AH after the cut. Returns net, gross, age.
+-- The item's usual price: the median of its daily lowest prices over the last two weeks of scans, the
+-- newest day left out (that's the price being checked). nil with fewer than 3 such days.
+local TYPICAL_DAYS, SPIKE = 14, 1.5
+function ns.TypicalPrice(itemID)
+	if not ns.HasAuctionator() or not Auctionator.Database.GetPriceHistory then return nil end
+	local ok, history = pcall(Auctionator.Database.GetPriceHistory, Auctionator.Database, tostring(itemID))
+	if not ok or type(history) ~= "table" then return nil end
+	local prices = {}
+	for i = 2, math.min(#history, TYPICAL_DAYS + 1) do
+		local p = history[i].minSeen
+		if type(p) == "number" and p > 0 then prices[#prices + 1] = p end
+	end
+	if #prices < 3 then return nil end
+	table.sort(prices)
+	local mid = (#prices + 1) / 2
+	return (prices[math.floor(mid)] + prices[math.ceil(mid)]) / 2
+end
+
+-- What one unit brings on the AH after the cut. Returns net, gross, age, and the listed price when it was
+-- capped. A price far above the item's usual one (Bronze Axe listed at 4g 45s, usually 15s: the cheap
+-- ones were bought, an overpriced one is left) is not what it sells for: a sale counts at most 1.5x the
+-- usual price.
 function ns.SellNet(itemID)
 	local price, age = ns.AuctionPrice(itemID)
 	if not price then return nil end
-	return price * (1 - ns.Setting("ahCut")), price, age
+	local listed
+	local typical = ns.TypicalPrice(itemID)
+	if typical and price > typical * SPIKE then
+		listed, price = price, typical * SPIKE
+	end
+	return price * (1 - ns.Setting("ahCut")), price, age, listed
 end
 
 ---------------------------------------------------------------------------

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.28.0
+- A price spike no longer makes a recipe look great. When an item is listed far above its usual price (the median of its daily lowest prices over the last two weeks of scans), a sale counts at most 1.5x the usual price. Bronze Axe was listed at 4g 45s after weeks at 14-22s and topped the list; it now counts at most ~25s and drops out as unprofitable. Applies to recraft products and farm loot alike; the tooltip says when it happened.
+
 ## 0.27.1
 - Performance: hovering the minimap button froze the game for a moment - its tooltip worked out every list seven times (every recipe through the 300-scenario model). The activity lists are now cached (two minutes, or until prices, mail, settings, language, scope or shared data change them), the tooltip shows the cached lists without recomputing, and the cache is filled 20 seconds after login.
 
