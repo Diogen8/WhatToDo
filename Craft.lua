@@ -145,6 +145,7 @@ local function evaluate(entry, forecastOnly)
 		tip[#tip + 1] = { T("Прибуток партії"), ns.Coin(sim.profit10) .. " - " .. ns.Coin(sim.profit90) }
 		tip[#tip + 1] = { T("Гроші повернуться"), string.format(T("за ~%s"), ns.AgeText(sim.model.waitHours)) }
 		tip[#tip + 1] = { T("Група"), ns.GroupName(sim.model.group) .. ((sim.model.events or 0) > 0 and string.format(T(", продажів у моделі: %s"), tostring(math.floor(sim.model.events + 0.5))) or "") }
+		for k, why in ipairs(sim.model.marketWhy or {}) do tip[#tip + 1] = { k == 1 and T("Попит") or " ", why } end
 		for i, d in ipairs(sim.drivers) do tip[#tip + 1] = { i == 1 and T("Невизначеність") or " ", d } end
 		tip[#tip + 1] = { " ", " " }
 	end

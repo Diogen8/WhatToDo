@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29.0
+- Demand beyond price (Market.lua). Only consumables, materials and items a quest asks for are trusted to sell. For gear and the rest, two signals cut the chance and the expected demand:
+  - level: the further the item's required level from the median level of the players you see around (target, mouseover, nameplates, group, /who results), the fewer buyers - starter axes and top-end gear hardly sell;
+  - glut: many units listed day after day, and more so when the price keeps sliding (sellers undercutting each other).
+  Your own sales of the item still move the estimate from there. The tooltip lists the reasons under "Demand".
+- Quest items are built in (QuestItems.lua, 2986 items from 3012 quests, extracted from QuestieDB by tools/extract_quest_items.py).
+
 ## 0.28.0
 - A price spike no longer makes a recipe look great. When an item is listed far above its usual price (the median of its daily lowest prices over the last two weeks of scans), a sale counts at most 1.5x the usual price. Bronze Axe was listed at 4g 45s after weeks at 14-22s and topped the list; it now counts at most ~25s and drops out as unprofitable. Applies to recraft products and farm loot alike; the tooltip says when it happened.
 

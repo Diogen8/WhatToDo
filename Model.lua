@@ -134,15 +134,19 @@ function ns.ItemModel(itemID)
 			sigma = math.max(0.05, g.sigma * math.sqrt(g.k / (g.k + n)))
 		end
 	end
+	-- the market: gear and the like far from the players' level, or listed in heaps, sells less (Market.lua)
+	local market, marketWhy = 1, {}
+	if ns.MarketFactor then market, marketWhy = ns.MarketFactor(itemID, group) end
 	local nb, rate, wait = batchHistory(itemID)
-	local demand, waitHours = g.demand, g.wait
+	local demand, waitHours = g.demand * market, g.wait
 	if nb > 0 then
 		demand = (2 * g.demand + nb * rate) / (2 + nb)
 		waitHours = (2 * g.wait + nb * wait) / (2 + nb)
 	end
 	return {
 		group = group,
-		alpha = g.sell * g.k + sold, beta = (1 - g.sell) * g.k + returned,
+		alpha = g.sell * market * g.k + sold, beta = (1 - g.sell * market) * g.k + returned,
+		market = market, marketWhy = marketWhy,
 		mu = mu, sigma = sigma, demand = demand, waitHours = waitHours,
 		events = events, batches = nb, friends = s and s.friends or 0, own = s and s.own,
 	}

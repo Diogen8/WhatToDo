@@ -352,6 +352,12 @@ local EN = {
 	["Що можуть робити всі персонажі акаунта"] = "What all the account's characters can do",
 	["  виставлено зараз за"] = "  listed now at",
 	[", зазвичай %s - рахую не дорожче %s"] = ", usually %s - counted at most %s",
+	["потрібен на квест"] = "a quest asks for it",
+	["рівень %d, гравці ~%d%s: x%.2f"] = "level %d, players ~%d%s: x%.2f",
+	[" (мало даних)"] = " (few seen)",
+	["на аукціоні ~%d шт. щодня: x%.2f"] = "~%d listed every day: x%.2f",
+	["ціна сповзає (%s -> %s): x0.70"] = "price sliding (%s -> %s): x0.70",
+	["Попит"] = "Demand",
 }
 
 function ns.Lang()
